@@ -39,6 +39,29 @@ for step in range(50):                   # one second at 20 ms per step
   context (season, task) in the mix, and refuses a night that would forget. `experts=True` keeps one model per
   context. `sleep_example.py` in the repo: a connectome fly learns which smells mean food as the seasons change.
 
+## Statistics
+
+`flybrain.stats` is the one place notebook statistics live, so every notebook tests the same way
+(`tests/test_stats.py` pins the values):
+
+* `sign_flip(deltas, n_perm=None, seed=None)` — exact paired sign-flip test on per-fly (or per-seed)
+  differences. Exhaustive up to 2**16 sign flips; Monte Carlo above that (default 100,000 draws, `seed`
+  fixes the draws). Returns the mean, the SD, the two-sided p, and `p_min`, the smallest p the test
+  can reach for that n. Use it instead of a t-test on a handful of flies: it assumes nothing about
+  the shape of the differences.
+* `holm(pvals)` / `bh(pvals)` — Holm (family-wise) and Benjamini-Hochberg (false-discovery) adjusted
+  p-values, in input order. Calls that decide something use Holm; exploratory rankings use BH.
+* `wilson(k, n, z=1.96)` — Wilson score interval for k successes in n trials.
+* `paired_runs(brain, stim, blank, seeds, steps, readout=None, warm=0, amount=1.0)` — runs a stimulus
+  and its blank on the same brain at the same seeds and returns per-seed spike rates (Hz) for both,
+  so a notebook can never compare a stimulus against a blank run on different noise. Columns pair up:
+  column j of the stimulus rates and column j of the blank rates are the same fly.
+
+Notebooks switched to it: `walking_inputs` (sign-flip + Holm for the response calls, `paired_runs` for
+the inhibition test) and `escape_response` (Wilson intervals from counts, sign-flip + BH for the
+descending-neuron ranking, `paired_runs` for the same). The Spearman correlations in `walking_inputs`
+still report no p-value: the pairs share candidates and readouts, so they are not independent tests.
+
 ## Data
 
 The brain files live in `$FLY_DATA` (default `~/fly-data`). The first `FlyBrain()` downloads them;
